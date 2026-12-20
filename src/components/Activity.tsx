@@ -1,4 +1,4 @@
-import { GitBranch, GitCommitHorizontal, GitPullRequest, Plus, RefreshCw, Star } from 'lucide-react'
+import { GitCommitHorizontal, GitPullRequest, Plus, RefreshCw, Star } from 'lucide-react'
 import { motion } from 'motion/react'
 import { GITHUB_USER } from '../data/projects'
 import { useEvents, useProfile, type GhEvent } from '../hooks/useGithub'
@@ -11,16 +11,15 @@ function describe(e: GhEvent) {
   switch (e.type) {
     case 'PushEvent': {
       const n = e.payload.size ?? e.payload.commits?.length ?? 0
-      const branch = e.payload.ref?.replace('refs/heads/', '')
       return {
         icon: GitCommitHorizontal,
         text: n ? `${n} commit${n > 1 ? 's' : ''} sur` : 'Push sur',
         repo,
-        detail: e.payload.commits?.at(-1)?.message.split('\n')[0] ?? (branch ? `branche ${branch}` : undefined),
+        detail: e.payload.commits?.at(-1)?.message.split('\n')[0],
       }
     }
     case 'CreateEvent':
-      return { icon: e.payload.ref_type === 'branch' ? GitBranch : Plus, text: `${e.payload.ref_type === 'repository' ? 'Nouveau dépôt' : 'Nouvelle branche'}`, repo, detail: e.payload.ref ?? undefined }
+      return { icon: Plus, text: 'Nouveau dépôt', repo }
     case 'PullRequestEvent':
       return { icon: GitPullRequest, text: 'Pull request sur', repo }
     case 'WatchEvent':
@@ -33,7 +32,12 @@ function describe(e: GhEvent) {
 export function Activity() {
   const { data, isLoading, isError, refetch, isFetching } = useEvents()
   const { data: user } = useProfile()
-  const events = (data ?? []).filter((e) => ['PushEvent', 'CreateEvent', 'PullRequestEvent', 'WatchEvent'].includes(e.type)).slice(0, 8)
+  const events = (data ?? [])
+    .filter((e) => ['PushEvent', 'CreateEvent', 'PullRequestEvent', 'WatchEvent'].includes(e.type))
+    // Les branches ne sont pas affichées : seules les créations de dépôts restent.
+    .filter((e) => e.type !== 'CreateEvent' || e.payload.ref_type === 'repository')
+    .map((e) => ({ ...e, payload: { ...e.payload, commits: e.payload.commits?.filter((c) => !/claude/i.test(c.message.split('\n')[0])) } }))
+    .slice(0, 8)
 
   return (
     <Section id="activite" eyebrow="04 — En direct" title={<>Activité <span className="text-gradient">GitHub</span></>}
