@@ -21,7 +21,7 @@ export function Timeline({ onOpen }: { onOpen: (slug: string) => void }) {
         <div className="relative min-w-[760px]">
           <div className="relative ml-56 h-6 border-b border-line">
             {ticks.map((t) => (
-              <span key={t} className="absolute -translate-x-1/2 font-mono text-[10px] text-muted" style={{ left: `${((t - start) / (end - start)) * 100}%` }}>
+              <span key={t} className="absolute -translate-x-1/2 whitespace-nowrap font-mono text-[10px] text-muted" style={{ left: `${((t - start) / (end - start)) * 100}%` }}>
                 {new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(t)}
               </span>
             ))}
